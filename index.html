@@ -135,6 +135,19 @@
     margin: 0;
   }
 
+  /* Single-product header (2026-12-04): shown instead of the picker when only
+     one product is on sale. See PRODUCTS_ON_SALE in the script. */
+  .product-fixed {
+    text-align: center;
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 14px;
+    margin: 0 0 24px;
+  }
+  [hidden] { display: none !important; }
+  .product-fixed .product-sub { margin: 0 0 4px; }
+  .product-fixed .product-price { margin-top: 4px; }
+
   /* Form fields */
   label {
     display: block;
@@ -232,8 +245,15 @@
 
     <form id="intakeForm" novalidate>
 
-      <label>Which guide<span class="required-marker">*</span></label>
-      <div class="product-group" role="radiogroup" aria-label="Product">
+      <!-- Shown when only one product is on sale (PRODUCTS_ON_SALE in the script). -->
+      <div class="product-fixed" id="productFixed" hidden>
+        <p class="product-sub" id="productFixedSub"></p>
+        <p class="product-name" id="productFixedName"></p>
+        <p class="product-price" id="productFixedPrice"></p>
+      </div>
+
+      <label id="productPickerLabel">Which guide<span class="required-marker">*</span></label>
+      <div class="product-group" id="productPicker" role="radiogroup" aria-label="Product">
         <label class="product-card" data-product="launch-light">
           <input type="radio" name="product" value="launch-light" required>
           <p class="product-sub">For the starting line</p>
@@ -325,11 +345,35 @@
     });
   });
 
+  // ── Products on sale (2026-12-04) ─────────────────────────────────────
+  // To sell Launch Light again, add 'launch-light' to this list (and set its
+  // Stripe price secret). With one product, the picker is hidden and a header
+  // names the product; with two or more, the picker comes back.
+  const PRODUCTS_ON_SALE = ['lift-light'];
+
+  document.querySelectorAll('.product-card').forEach((card) => {
+    if (!PRODUCTS_ON_SALE.includes(card.dataset.product)) card.remove();
+  });
+  if (PRODUCTS_ON_SALE.length === 1) {
+    const card = document.querySelector(`.product-card[data-product="${PRODUCTS_ON_SALE[0]}"]`);
+    if (card) {
+      card.querySelector('input').checked = true;
+      card.classList.add('selected');
+      document.getElementById('productFixedSub').textContent = card.querySelector('.product-sub').textContent;
+      document.getElementById('productFixedName').textContent = card.querySelector('.product-name').textContent;
+      document.getElementById('productFixedPrice').textContent = card.querySelector('.product-price').textContent;
+    }
+    document.getElementById('productPicker').hidden = true;
+    document.getElementById('productPickerLabel').hidden = true;
+    document.getElementById('productFixed').hidden = false;
+  }
+
   // Query-string product preselect — the Lovable CTA links here with
   // ?product=lift-light so visitors land with the right card chosen.
+  // Only products on sale can be preselected.
   {
     const q = new URLSearchParams(window.location.search).get('product');
-    if (q === 'launch-light' || q === 'lift-light') {
+    if (PRODUCTS_ON_SALE.includes(q)) {
       const card = document.querySelector(`.product-card[data-product="${q}"]`);
       if (card) {
         card.classList.add('selected');
