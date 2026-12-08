@@ -356,6 +356,7 @@
       </label>
 
       <button type="submit" id="submitBtn">Proceed to Checkout</button>
+      <p id="codeNote" hidden style="margin:10px 0 0; text-align:center; font-size:13px; color:var(--mute);">Your code will be applied at checkout.</p>
       <div class="msg error" id="errMsg"></div>
     </form>
   </div>
@@ -396,6 +397,21 @@
     document.getElementById('formCard').hidden = true;
     document.getElementById('comingCard').hidden = false;
   }
+
+  // ── Promo code from the link (2026-12-08) ──────────────────────────────
+  // ?code=VIPGUIDE is passed to the checkout function as promo_code; the
+  // server looks it up in Stripe and applies it if it's live. Anything that
+  // doesn't look like a code is ignored. Kept for the tab like the preview code.
+  const cleanCode = (v) => {
+    const c = String(v || '').trim().slice(0, 40);
+    return /^[A-Za-z0-9_-]+$/.test(c) ? c : '';
+  };
+  let PROMO_CODE = cleanCode(new URLSearchParams(window.location.search).get('code'));
+  try {
+    if (PROMO_CODE) sessionStorage.setItem('mg_promo', PROMO_CODE);
+    else PROMO_CODE = cleanCode(sessionStorage.getItem('mg_promo'));
+  } catch (_) {}
+  if (PROMO_CODE) document.getElementById('codeNote').hidden = false;
 
   const form = document.getElementById('intakeForm');
   const formCard = document.getElementById('formCard');
@@ -610,6 +626,7 @@
       terms_accepted: agreeBox.checked,
     };
     if (PREVIEW_CODE) payload.preview_code = PREVIEW_CODE;
+    if (PROMO_CODE) payload.promo_code = PROMO_CODE;
 
     // Birth time: HH:MM from the time input → HH:MM:SS for Postgres time type.
     // If unknown-time is checked OR the field is empty, send null.
