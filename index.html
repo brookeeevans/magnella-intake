@@ -387,7 +387,7 @@
   // link. The checkout function checks the code itself (MAGNELLA_PRELAUNCH_CODE
   // secret), so this is only the friendly front door. On launch day: set this
   // to false, rebuild, push, and unset the secret.
-  const PRELAUNCH = true;
+  const PRELAUNCH = false; // LAUNCH 2026-12-09
   let PREVIEW_CODE = new URLSearchParams(window.location.search).get('preview') || '';
   try {
     if (PREVIEW_CODE) sessionStorage.setItem('mg_preview', PREVIEW_CODE);
